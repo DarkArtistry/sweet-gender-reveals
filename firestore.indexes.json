@@ -1,0 +1,27 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "cupcakes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "shortCode", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cupcakes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "stripeSessionId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "cupcakes",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "ownerId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

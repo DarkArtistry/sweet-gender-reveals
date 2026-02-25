@@ -1,0 +1,120 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --pink: #d63384;
+    --pink-light: #ffb6d9;
+    --pink-dark: #a31562;
+    --blue: #0d6efd;
+    --blue-light: #9ec5fe;
+    --blue-dark: #0a58ca;
+    --purple: #6f42c1;
+    --gold: #ffd700;
+    --bg-light: #fff5f8;
+    --bg-lavender: #f8f0ff;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-bg-light text-gray-800 font-body antialiased;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+  }
+}
+
+@layer components {
+  /* Glassmorphism card */
+  .glass-card {
+    @apply bg-white/70 backdrop-blur-xl rounded-2xl border border-white/40 shadow-glass;
+  }
+
+  .glass-card-lg {
+    @apply bg-white/70 backdrop-blur-xl rounded-3xl border border-white/40 shadow-glass-lg;
+  }
+
+  /* Gradient border effect */
+  .gradient-border {
+    position: relative;
+    background: white;
+    border-radius: 1rem;
+  }
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: linear-gradient(135deg, #d63384, #6f42c1);
+    z-index: -1;
+  }
+
+  /* Brand button */
+  .btn-brand {
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-full
+           bg-gradient-brand text-white font-semibold text-lg
+           shadow-glow-pink hover:shadow-glass-lg
+           transition-all duration-300 hover:scale-105
+           active:scale-95;
+  }
+
+  .btn-brand-outline {
+    @apply inline-flex items-center justify-center px-8 py-3 rounded-full
+           border-2 border-pink font-semibold text-lg text-pink
+           hover:bg-pink hover:text-white
+           transition-all duration-300 hover:scale-105
+           active:scale-95;
+  }
+
+  /* Input styling */
+  .input-brand {
+    @apply w-full px-4 py-3 rounded-xl border-2 border-pink-light/50
+           bg-white/80 backdrop-blur-sm
+           focus:border-pink focus:ring-2 focus:ring-pink/20
+           outline-none transition-all duration-200
+           placeholder:text-gray-400 font-body;
+  }
+
+  .label-brand {
+    @apply block text-sm font-semibold text-gray-700 mb-1.5;
+  }
+
+  /* Sparkle particle */
+  .sparkle {
+    @apply absolute rounded-full animate-sparkle pointer-events-none;
+    background: radial-gradient(circle, var(--gold) 0%, transparent 70%);
+  }
+
+  /* Shimmer text */
+  .text-shimmer {
+    background: linear-gradient(
+      90deg,
+      #d63384 0%,
+      #ffd700 25%,
+      #6f42c1 50%,
+      #ffd700 75%,
+      #d63384 100%
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+
+  /* Section container */
+  .section-container {
+    @apply max-w-6xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+}
+
+@layer utilities {
+  .text-gradient-brand {
+    @apply bg-gradient-brand bg-clip-text text-transparent;
+  }
+}

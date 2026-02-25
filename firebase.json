@@ -1,0 +1,96 @@
+{
+  "hosting": {
+    "public": "frontend/.next/static-export",
+    "cleanUrls": true,
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "/api/createCupcake",
+        "function": "createCupcake"
+      },
+      {
+        "source": "/api/stripeWebhook",
+        "function": "stripeWebhook"
+      },
+      {
+        "source": "/api/getCupcake/**",
+        "function": "getCupcake"
+      },
+      {
+        "source": "/api/revealCupcake/**",
+        "function": "revealCupcake"
+      },
+      {
+        "source": "/api/getUserCupcakes",
+        "function": "getUserCupcakes"
+      },
+      {
+        "source": "/api/updateCupcake/**",
+        "function": "updateCupcake"
+      },
+      {
+        "source": "/r/**",
+        "destination": "/r.html"
+      },
+      {
+        "source": "/success/**",
+        "destination": "/success.html"
+      },
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ],
+    "headers": [
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "max-age=31536000"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(png|svg|jpg|jpeg|gif|webp)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "max-age=31536000"
+          }
+        ]
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "functions": {
+    "source": "functions",
+    "runtime": "nodejs20"
+  },
+  "emulators": {
+    "functions": {
+      "port": 5001
+    },
+    "firestore": {
+      "port": 8080
+    },
+    "hosting": {
+      "port": 5050
+    },
+    "storage": {
+      "port": 9199
+    },
+    "auth": {
+      "port": 9099
+    },
+    "ui": {
+      "enabled": true
+    }
+  }
+}

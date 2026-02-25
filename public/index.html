@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sweet Gender Reveals - Virtual Cupcake Gender Reveal</title>
+  <meta name="description" content="Create a magical gender reveal experience! Send a virtual cupcake that recipients scratch to reveal the surprise. Only $2.99!">
+  <meta name="theme-color" content="#d63384">
+
+  <!-- Open Graph -->
+  <meta property="og:title" content="Sweet Gender Reveals">
+  <meta property="og:description" content="Create a magical gender reveal experience with virtual scratch-to-reveal cupcakes!">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="/assets/logo.svg">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="/css/styles.css">
+
+  <!-- Alpine.js -->
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+
+  <!-- Three.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/examples/js/loaders/GLTFLoader.js"></script>
+
+  <!-- GSAP -->
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.4/dist/gsap.min.js"></script>
+</head>
+<body x-data="app()" x-init="init()">
+
+  <!-- Toast Notification -->
+  <div class="toast" :class="{ show: toast.show, success: toast.type === 'success', error: toast.type === 'error' }" x-text="toast.message"></div>
+
+  <!-- Landing Page -->
+  <template x-if="route === 'home'">
+    <div class="page fade-in">
+      <!-- Hero -->
+      <section class="hero">
+        <div class="logo-container" id="logo-container">
+          <img src="/assets/logo.svg" alt="Sweet Gender Reveals" class="hero-logo" id="hero-logo">
+        </div>
+        <p class="hero-tagline">Send a magical virtual cupcake that reveals the big surprise!</p>
+        <a href="#/create" class="btn btn-primary btn-lg">Create Your Reveal</a>
+      </section>
+
+      <!-- How It Works -->
+      <section class="how-it-works">
+        <h2 class="section-title">How It Works</h2>
+        <div class="steps">
+          <div class="step">
+            <div class="step-number">1</div>
+            <h3 class="step-title">Choose the Gender</h3>
+            <p class="step-desc">Select pink for a girl or blue for a boy - it's your secret!</p>
+          </div>
+          <div class="step">
+            <div class="step-number">2</div>
+            <h3 class="step-title">Personalize & Send</h3>
+            <p class="step-desc">Add a message and share via email, WhatsApp, or QR code.</p>
+          </div>
+          <div class="step">
+            <div class="step-number">3</div>
+            <h3 class="step-title">Scratch & Celebrate!</h3>
+            <p class="step-desc">They scratch the cupcake to reveal the gender with confetti!</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pricing -->
+      <section class="pricing">
+        <div class="price-card">
+          <div class="price">$2.99</div>
+          <p class="price-note">One-time payment. No subscription.</p>
+          <ul class="price-features">
+            <li>Custom personalized message</li>
+            <li>Share via email, WhatsApp, SMS, Telegram</li>
+            <li>QR code for easy sharing</li>
+            <li>Magical scratch-to-reveal experience</li>
+            <li>Beautiful celebration animation</li>
+          </ul>
+          <a href="#/create" class="btn btn-primary btn-lg">Get Started</a>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <p>Made with love for your special moments</p>
+      </footer>
+    </div>
+  </template>
+
+  <!-- Create Page -->
+  <template x-if="route === 'create'">
+    <div class="page create-page fade-in">
+      <header class="header">
+        <a href="#/">
+          <img src="/assets/logo.svg" alt="Sweet Gender Reveals" class="logo">
+        </a>
+      </header>
+
+      <div class="create-form">
+        <h1 class="create-title">Create Your Reveal</h1>
+
+        <form @submit.prevent="submitCreate()">
+          <!-- Gender Selector -->
+          <div class="form-group">
+            <label class="form-label">Select the Gender</label>
+            <div class="gender-selector">
+              <button type="button"
+                      class="gender-btn pink"
+                      :class="{ selected: form.gender === 'pink' }"
+                      @click="form.gender = 'pink'">
+                <div class="gender-icon">🧁</div>
+                <div class="gender-label">It's a Girl!</div>
+              </button>
+              <button type="button"
+                      class="gender-btn blue"
+                      :class="{ selected: form.gender === 'blue' }"
+                      @click="form.gender = 'blue'">
+                <div class="gender-icon">🧁</div>
+                <div class="gender-label">It's a Boy!</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Recipient Name -->
+          <div class="form-group">
+            <label class="form-label" for="recipientName">Recipient's Name</label>
+            <input type="text"
+                   id="recipientName"
+                   class="form-input"
+                   x-model="form.recipientName"
+                   placeholder="e.g., Grandma, The Family"
+                   required>
+          </div>
+
+          <!-- Sender Name -->
+          <div class="form-group">
+            <label class="form-label" for="senderName">Your Name</label>
+            <input type="text"
+                   id="senderName"
+                   class="form-input"
+                   x-model="form.senderName"
+                   placeholder="e.g., Sarah & John"
+                   required>
+          </div>
+
+          <!-- Custom Message -->
+          <div class="form-group">
+            <label class="form-label" for="customMessage">Personal Message (optional)</label>
+            <textarea id="customMessage"
+                      class="form-input"
+                      x-model="form.customMessage"
+                      placeholder="We're so excited to share this moment with you!"></textarea>
+          </div>
+
+          <!-- Recipient Email -->
+          <div class="form-group">
+            <label class="form-label" for="recipientEmail">Recipient's Email</label>
+            <input type="email"
+                   id="recipientEmail"
+                   class="form-input"
+                   x-model="form.recipientEmail"
+                   placeholder="grandma@example.com"
+                   required>
+          </div>
+
+          <!-- Email Subject -->
+          <div class="form-group">
+            <label class="form-label" for="emailSubject">Email Subject (optional)</label>
+            <input type="text"
+                   id="emailSubject"
+                   class="form-input"
+                   x-model="form.emailSubject"
+                   :placeholder="form.senderName ? form.senderName + ' has a surprise for you!' : 'Someone has a surprise for you!'">
+          </div>
+
+          <!-- Submit Button -->
+          <button type="submit"
+                  class="btn btn-primary btn-lg"
+                  style="width: 100%"
+                  :disabled="loading">
+            <span x-show="!loading">Pay $2.99</span>
+            <span x-show="loading">Processing...</span>
+          </button>
+        </form>
+      </div>
+
+      <footer class="footer">
+        <a href="#/">Back to Home</a>
+      </footer>
+    </div>
+  </template>
+
+  <!-- Success Page -->
+  <template x-if="route === 'success'">
+    <div class="page success-page fade-in">
+      <header class="header">
+        <a href="#/">
+          <img src="/assets/logo.svg" alt="Sweet Gender Reveals" class="logo">
+        </a>
+      </header>
+
+      <div class="success-icon bounce-in">🎉</div>
+      <h1 class="success-title">Cupcake Created!</h1>
+      <p class="text-muted">Your surprise is ready to be shared!</p>
+
+      <div class="share-section">
+        <h3>Share the Reveal</h3>
+
+        <!-- Copy Link -->
+        <div class="share-link">
+          <input type="text"
+                 class="share-input"
+                 :value="revealUrl"
+                 readonly
+                 id="share-url">
+          <button class="btn btn-primary" @click="copyLink()">Copy</button>
+        </div>
+
+        <!-- Share Buttons -->
+        <div class="share-buttons">
+          <a :href="'https://wa.me/?text=' + encodeURIComponent('I have a special surprise for you! 🧁 ' + revealUrl)"
+             class="share-btn whatsapp"
+             target="_blank">
+            WhatsApp
+          </a>
+          <a :href="'sms:?body=' + encodeURIComponent('I have a special surprise for you! 🧁 ' + revealUrl)"
+             class="share-btn sms">
+            SMS
+          </a>
+          <a :href="'https://t.me/share/url?url=' + encodeURIComponent(revealUrl) + '&text=' + encodeURIComponent('I have a special surprise for you! 🧁')"
+             class="share-btn telegram"
+             target="_blank">
+            Telegram
+          </a>
+          <a :href="'mailto:?subject=' + encodeURIComponent('A Special Surprise!') + '&body=' + encodeURIComponent('I have a special surprise for you! 🧁\n\n' + revealUrl)"
+             class="share-btn email">
+            Email
+          </a>
+        </div>
+      </div>
+
+      <!-- QR Code -->
+      <div class="qr-section" x-show="qrCodeUrl">
+        <h3>Or Scan QR Code</h3>
+        <img :src="qrCodeUrl" alt="QR Code" class="qr-code">
+        <p class="text-muted">Save and share this QR code</p>
+      </div>
+
+      <footer class="footer">
+        <a href="#/">Create Another</a>
+      </footer>
+    </div>
+  </template>
+
+  <!-- Reveal Page -->
+  <template x-if="route === 'reveal'">
+    <div class="page reveal-page" x-data="revealPage()" x-init="initReveal()">
+      <!-- Loading -->
+      <template x-if="loading">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p class="loading-text">Loading your surprise...</p>
+        </div>
+      </template>
+
+      <!-- Error -->
+      <template x-if="error && !loading">
+        <div class="error-page">
+          <div class="error-icon">😢</div>
+          <h2 class="error-title">Oops!</h2>
+          <p class="error-message" x-text="error"></p>
+          <a href="#/" class="btn btn-primary">Go Home</a>
+        </div>
+      </template>
+
+      <!-- Reveal Content -->
+      <template x-if="!loading && !error && cupcake">
+        <div class="fade-in" style="width: 100%;">
+          <!-- Greeting -->
+          <div class="reveal-greeting">
+            <h1>Hey <span class="reveal-recipient" x-text="cupcake.recipientName"></span>!</h1>
+            <p class="text-muted"><span x-text="cupcake.senderName"></span> sent you a surprise!</p>
+          </div>
+
+          <!-- Custom Message -->
+          <div class="reveal-message" x-show="cupcake.customMessage" x-text="cupcake.customMessage"></div>
+
+          <!-- Reveal Container -->
+          <div class="reveal-container">
+            <!-- 3D Cupcake -->
+            <div class="cupcake-3d" id="cupcake-3d"></div>
+
+            <!-- Scratch Canvas -->
+            <canvas class="scratch-canvas" id="scratch-canvas" x-show="!revealed"></canvas>
+
+            <!-- Scratch Hint -->
+            <div class="scratch-hint" x-show="!revealed">Scratch to reveal!</div>
+          </div>
+
+          <!-- Progress -->
+          <div class="scratch-progress" x-show="!revealed">
+            <span x-text="Math.round(scratchProgress)"></span>% scratched
+          </div>
+        </div>
+      </template>
+
+      <!-- Celebration Overlay -->
+      <div class="celebration-overlay" :class="{ show: showCelebration }">
+        <div class="celebration-text" :class="gender" x-text="gender === 'pink' ? 'It\'s a Girl!' : 'It\'s a Boy!'"></div>
+        <p class="celebration-subtitle">Congratulations!</p>
+        <div class="celebration-share">
+          <p class="text-muted mb-4">Share the news!</p>
+          <div class="share-buttons">
+            <a :href="'https://wa.me/?text=' + encodeURIComponent((gender === 'pink' ? 'It\'s a Girl! 🎀' : 'It\'s a Boy! 💙') + ' ' + window.location.href)"
+               class="share-btn whatsapp"
+               target="_blank">
+              WhatsApp
+            </a>
+            <button class="btn btn-secondary" @click="showCelebration = false">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Confetti Canvas -->
+      <canvas id="confetti-canvas"></canvas>
+    </div>
+  </template>
+
+  <!-- 404 Page -->
+  <template x-if="route === '404'">
+    <div class="page error-page fade-in">
+      <div class="error-icon">🧁</div>
+      <h2 class="error-title">Page Not Found</h2>
+      <p class="error-message">We couldn't find what you're looking for.</p>
+      <a href="#/" class="btn btn-primary">Go Home</a>
+    </div>
+  </template>
+
+  <!-- App Script -->
+  <script src="/js/app.js"></script>
+  <script src="/js/scratch-canvas.js"></script>
+  <script src="/js/cupcake-3d.js"></script>
+  <script src="/js/confetti.js"></script>
+</body>
+</html>

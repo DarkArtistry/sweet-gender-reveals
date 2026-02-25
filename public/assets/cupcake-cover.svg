@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <!-- Pastel gradient background -->
+    <radialGradient id="coverGradient" cx="50%" cy="50%" r="70%">
+      <stop offset="0%" style="stop-color:#f8e1ef"/>
+      <stop offset="50%" style="stop-color:#e8d4f0"/>
+      <stop offset="100%" style="stop-color:#d4e1f5"/>
+    </radialGradient>
+
+    <!-- Sparkle pattern -->
+    <pattern id="sparkles" patternUnits="userSpaceOnUse" width="50" height="50">
+      <circle cx="10" cy="10" r="2" fill="white" opacity="0.6"/>
+      <circle cx="40" cy="35" r="1.5" fill="white" opacity="0.5"/>
+      <circle cx="25" cy="45" r="1" fill="white" opacity="0.4"/>
+    </pattern>
+
+    <!-- Question mark gradient -->
+    <linearGradient id="questionGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#ffffff;stop-opacity:0.4"/>
+      <stop offset="100%" style="stop-color:#ffffff;stop-opacity:0.2"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="400" height="400" fill="url(#coverGradient)"/>
+
+  <!-- Sparkle overlay -->
+  <rect width="400" height="400" fill="url(#sparkles)"/>
+
+  <!-- Decorative circles -->
+  <circle cx="50" cy="50" r="30" fill="white" opacity="0.1"/>
+  <circle cx="350" cy="80" r="40" fill="white" opacity="0.1"/>
+  <circle cx="80" cy="350" r="35" fill="white" opacity="0.1"/>
+  <circle cx="320" cy="320" r="45" fill="white" opacity="0.1"/>
+
+  <!-- Central question mark -->
+  <text x="200" y="230" text-anchor="middle" font-family="Georgia, serif" font-size="150" font-weight="bold" fill="url(#questionGradient)">?</text>
+
+  <!-- Hint text -->
+  <text x="200" y="350" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="16" fill="white" opacity="0.8">Scratch to reveal!</text>
+
+  <!-- Border -->
+  <rect x="4" y="4" width="392" height="392" rx="16" fill="none" stroke="white" stroke-width="4" opacity="0.5"/>
+
+  <!-- Corner decorations -->
+  <g fill="#d63384" opacity="0.3">
+    <!-- Top left heart -->
+    <path d="M30,25 C30,15 40,15 45,25 C50,15 60,15 60,25 C60,40 45,50 45,50 C45,50 30,40 30,25" transform="scale(0.5) translate(30, 30)"/>
+    <!-- Top right heart -->
+    <path d="M30,25 C30,15 40,15 45,25 C50,15 60,15 60,25 C60,40 45,50 45,50 C45,50 30,40 30,25" transform="scale(0.5) translate(720, 30)"/>
+    <!-- Bottom left heart -->
+    <path d="M30,25 C30,15 40,15 45,25 C50,15 60,15 60,25 C60,40 45,50 45,50 C45,50 30,40 30,25" transform="scale(0.5) translate(30, 720)"/>
+    <!-- Bottom right heart -->
+    <path d="M30,25 C30,15 40,15 45,25 C50,15 60,15 60,25 C60,40 45,50 45,50 C45,50 30,40 30,25" transform="scale(0.5) translate(720, 720)"/>
+  </g>
+
+  <!-- Stars scattered -->
+  <g fill="#ffd700" opacity="0.4">
+    <polygon points="100,100 103,110 113,110 105,116 108,126 100,120 92,126 95,116 87,110 97,110"/>
+    <polygon points="300,80 302,87 309,87 303,91 305,98 300,94 295,98 297,91 291,87 298,87" transform="scale(0.8)"/>
+    <polygon points="80,300 82,307 89,307 83,311 85,318 80,314 75,318 77,311 71,307 78,307" transform="scale(0.7)"/>
+    <polygon points="320,280 322,287 329,287 323,291 325,298 320,294 315,298 317,291 311,287 318,287" transform="scale(0.9)"/>
+  </g>
+</svg>

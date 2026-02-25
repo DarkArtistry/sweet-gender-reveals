@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Cupcakes collection — all access via Cloud Functions (Admin SDK)
+    // Gender is a secret until reveal, so deny direct reads
+    match /cupcakes/{cupcakeId} {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    // Users collection (optional profile data)
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Rate limiting collection (Cloud Functions only)
+    match /rateLimits/{ipHash} {
+      allow read, write: if false;
+    }
+
+    // Deny all other access by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

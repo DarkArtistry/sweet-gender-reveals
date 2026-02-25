@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(file:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run build:*)",
+      "Bash(npm ls:*)",
+      "Bash(firebase emulators:start:*)",
+      "Bash(npm start)",
+      "Bash(pkill:*)",
+      "Bash(curl:*)",
+      "Bash(lsof:*)",
+      "Bash(ls:*)",
+      "Bash(base64:*)",
+      "Bash(wc:*)",
+      "Bash(npx next:*)",
+      "Bash(cd /Users/zhenhaowu/code/freelance/sweet-gender-reveals/frontend && npx tsc --noEmit 2>&1)",
+      "Bash(rm -rf /Users/zhenhaowu/code/freelance/sweet-gender-reveals/frontend/.next && cd /Users/zhenhaowu/code/freelance/sweet-gender-reveals/frontend && npx tsc --noEmit 2>&1)",
+      "Bash(sips:*)"
+    ]
+  }
+}
