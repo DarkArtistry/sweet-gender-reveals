@@ -5,34 +5,31 @@ import Stripe from "stripe";
 import { verifyAuth, AuthError } from "./verifyAuth";
 import { generateAndStoreQR } from "./generateQR";
 import { sendRevealEmail } from "./sendEmail";
+import { db } from "./db";
 
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
 const DEMO_MODE = process.env.DEMO_MODE === "true" || !STRIPE_SECRET_KEY;
 
 const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null;
 
-const PRICE_CENTS = 299; // $2.99
+const SINGLE_PRICE_CENTS = 999; // $9.99
+const TWINS_PRICE_CENTS = 1299; // $12.99
 
-// Characters for short code (excluding confusing ones: 0, O, 1, I, L)
-const SHORT_CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+type Gender = "pink" | "blue" | "twin-pink" | "twin-blue" | "twin-mixed";
+const VALID_GENDERS: Gender[] = ["pink", "blue", "twin-pink", "twin-blue", "twin-mixed"];
+const TWIN_GENDERS: Gender[] = ["twin-pink", "twin-blue", "twin-mixed"];
 
-function generateShortCode(length = 8): string {
-  let code = "";
-  for (let i = 0; i < length; i++) {
-    code += SHORT_CODE_CHARS.charAt(
-      Math.floor(Math.random() * SHORT_CODE_CHARS.length)
-    );
-  }
-  return code;
+function generateSlug(lastName: string): string {
+  const sanitized = lastName.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!sanitized) throw new Error("Invalid last name");
+  return `baby${sanitized}`;
 }
 
 interface CreateCupcakeRequest {
-  gender: "pink" | "blue";
-  recipientName: string;
+  gender: Gender;
+  lastName: string;
   senderName: string;
   customMessage?: string;
-  emailSubject?: string;
-  recipientEmail?: string;
   scheduledRevealAt?: string;
   designId?: string;
 }
@@ -68,46 +65,39 @@ export const createCupcake = functions.https.onRequest(async (req, res) => {
 
     const {
       gender,
-      recipientName,
+      lastName,
       senderName,
       customMessage,
-      emailSubject,
-      recipientEmail,
       scheduledRevealAt,
       designId,
     }: CreateCupcakeRequest = req.body;
 
     // Validate required fields
-    if (!gender || !["pink", "blue"].includes(gender)) {
-      res.status(400).json({ error: "Invalid gender. Must be 'pink' or 'blue'" });
+    if (!gender || !VALID_GENDERS.includes(gender)) {
+      res.status(400).json({ error: "Invalid gender selection" });
       return;
     }
 
-    if (!recipientName || recipientName.trim().length === 0) {
-      res.status(400).json({ error: "Recipient name is required" });
+    if (!lastName || lastName.trim().length === 0) {
+      res.status(400).json({ error: "Last name is required" });
       return;
     }
-    if (recipientName.length > 100) {
-      res.status(400).json({ error: "Recipient name is too long (max 100 characters)" });
+    if (lastName.length > 50) {
+      res.status(400).json({ error: "Last name is too long (max 50 characters)" });
       return;
     }
 
     if (!senderName || senderName.trim().length === 0) {
-      res.status(400).json({ error: "Sender name is required" });
+      res.status(400).json({ error: "Your name is required" });
       return;
     }
     if (senderName.length > 100) {
-      res.status(400).json({ error: "Sender name is too long (max 100 characters)" });
+      res.status(400).json({ error: "Your name is too long (max 100 characters)" });
       return;
     }
 
     if (customMessage && customMessage.length > 500) {
       res.status(400).json({ error: "Custom message is too long (max 500 characters)" });
-      return;
-    }
-
-    if (emailSubject && emailSubject.length > 200) {
-      res.status(400).json({ error: "Email subject is too long (max 200 characters)" });
       return;
     }
 
@@ -128,28 +118,57 @@ export const createCupcake = functions.https.onRequest(async (req, res) => {
       scheduledRevealTimestamp = admin.firestore.Timestamp.fromDate(scheduledDate);
     }
 
-    // Generate unique short code
-    let shortCode = generateShortCode();
-    const db = admin.firestore();
+    // Generate personalized slug from last name
+    let shortCode: string;
+    try {
+      shortCode = generateSlug(lastName.trim());
+    } catch {
+      res.status(400).json({ error: "Invalid last name — must contain at least one letter or number" });
+      return;
+    }
 
-    // Ensure uniqueness (retry up to 5 times)
+    // Ensure uniqueness (try base slug, then slug2, slug3, etc.)
+    const baseSlug = shortCode;
+    let suffix = 0;
     let attempts = 0;
-    while (attempts < 5) {
+    while (attempts < 20) {
+      const candidate = suffix === 0 ? baseSlug : `${baseSlug}${suffix}`;
       const existing = await db
         .collection("cupcakes")
-        .where("shortCode", "==", shortCode)
+        .where("shortCode", "==", candidate)
         .limit(1)
         .get();
 
-      if (existing.empty) break;
-      shortCode = generateShortCode();
+      if (existing.empty) {
+        shortCode = candidate;
+        break;
+      }
+      suffix++;
       attempts++;
     }
 
-    if (attempts >= 5) {
-      res.status(500).json({ error: "Failed to generate unique code" });
+    if (attempts >= 20) {
+      res.status(500).json({ error: "Failed to generate unique link" });
       return;
     }
+
+    // Get customer email from Firebase Auth
+    let customerEmail = "";
+    try {
+      const userRecord = await admin.auth().getUser(ownerId);
+      customerEmail = userRecord.email || "";
+    } catch (err) {
+      console.error("Could not fetch user email:", err);
+    }
+
+    // Calculate price based on gender type
+    const isTwins = TWIN_GENDERS.includes(gender);
+    const priceCents = isTwins ? TWINS_PRICE_CENTS : SINGLE_PRICE_CENTS;
+
+    // Expiry: 30 days from now
+    const expiresAt = admin.firestore.Timestamp.fromDate(
+      new Date(Date.now() + 30 * 24 * 60 * 60 * 1000)
+    );
 
     // Create Firestore document
     const cupcakeRef = db.collection("cupcakes").doc();
@@ -158,12 +177,12 @@ export const createCupcake = functions.https.onRequest(async (req, res) => {
       ownerId,
       designId: designId || "classic-v1",
       gender,
-      recipientName: recipientName.trim(),
+      lastName: lastName.trim(),
       senderName: senderName.trim(),
       customMessage: customMessage?.trim() || "",
-      emailSubject: emailSubject?.trim() || `${senderName.trim()} has a surprise for you!`,
-      recipientEmail: recipientEmail?.trim().toLowerCase() || "",
+      customerEmail,
       scheduledRevealAt: scheduledRevealTimestamp,
+      expiresAt,
       paymentStatus: "pending",
       stripeSessionId: "",
       isRevealed: false,
@@ -175,6 +194,7 @@ export const createCupcake = functions.https.onRequest(async (req, res) => {
 
     await cupcakeRef.set(cupcakeData);
 
+    // Use Firebase hosting URL — NOT the custom domain (GoDaddy doesn't route subpaths)
     const baseUrl = process.env.BASE_URL || `https://${req.hostname}`;
 
     // Demo mode: skip Stripe, mark as completed immediately
@@ -196,15 +216,14 @@ export const createCupcake = functions.https.onRequest(async (req, res) => {
         qrCodeUrl,
       });
 
-      // Send email if recipient email provided
-      if (recipientEmail) {
+      // Send link to customer's own email
+      if (customerEmail) {
         try {
           await sendRevealEmail({
-            recipientEmail: recipientEmail.trim().toLowerCase(),
-            recipientName: recipientName.trim(),
+            recipientEmail: customerEmail,
             senderName: senderName.trim(),
             customMessage: customMessage?.trim() || "",
-            emailSubject: emailSubject?.trim() || `${senderName.trim()} has a surprise for you!`,
+            emailSubject: "Your gender reveal link is ready!",
             revealUrl,
             qrCodeUrl,
           });
@@ -221,6 +240,11 @@ export const createCupcake = functions.https.onRequest(async (req, res) => {
       return;
     }
 
+    // Determine product name
+    const productName = isTwins
+      ? "Virtual Gender Reveal Cupcake — Twins"
+      : "Virtual Gender Reveal Cupcake";
+
     // Production: Create Stripe Checkout Session
     const session = await stripe.checkout.sessions.create({
       payment_method_types: ["card"],
@@ -229,11 +253,11 @@ export const createCupcake = functions.https.onRequest(async (req, res) => {
           price_data: {
             currency: "usd",
             product_data: {
-              name: "Virtual Gender Reveal Cupcake",
-              description: `A special surprise for ${recipientName.trim()}`,
-              images: [`${baseUrl}/assets/logo.svg`],
+              name: productName,
+              description: `A sweet gender reveal from ${senderName.trim()}`,
+              images: [`${baseUrl}/assets/Sweet-Gender-Reveals-Logo.png`],
             },
-            unit_amount: PRICE_CENTS,
+            unit_amount: priceCents,
           },
           quantity: 1,
         },

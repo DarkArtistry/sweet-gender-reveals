@@ -1,6 +1,6 @@
 {
   "hosting": {
-    "public": "frontend/.next/static-export",
+    "public": "frontend/out",
     "cleanUrls": true,
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
@@ -63,6 +63,7 @@
     ]
   },
   "firestore": {
+    "database": "sweet-gender-reveals",
     "rules": "firestore.rules",
     "indexes": "firestore.indexes.json"
   },

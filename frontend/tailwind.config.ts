@@ -29,10 +29,14 @@ const config: Config = {
           light: "#fff5f8",
           lavender: "#f8f0ff",
         },
+        rose: {
+          cream: "#fff0f3",
+          gold: "#e8b4b8",
+        },
       },
       fontFamily: {
         heading: ["var(--font-playfair)", "serif"],
-        body: ["var(--font-inter)", "sans-serif"],
+        body: ["var(--font-dm-sans)", "sans-serif"],
       },
       backgroundImage: {
         "gradient-brand":
@@ -43,21 +47,29 @@ const config: Config = {
           "linear-gradient(135deg, #ffd700, #d63384)",
         "gradient-shine":
           "linear-gradient(135deg, rgba(255,255,255,0.15), rgba(255,255,255,0))",
+        "gradient-warm":
+          "linear-gradient(160deg, #fff5f8 0%, #f8f0ff 50%, #f0f4ff 100%)",
       },
       boxShadow: {
-        glass: "0 8px 32px rgba(214, 51, 132, 0.12)",
-        "glass-lg": "0 16px 48px rgba(214, 51, 132, 0.18)",
+        glass: "0 8px 32px rgba(214, 51, 132, 0.10), inset 0 1px 0 rgba(255,255,255,0.5)",
+        "glass-lg": "0 16px 48px rgba(214, 51, 132, 0.15), inset 0 1px 0 rgba(255,255,255,0.6)",
         "glow-pink": "0 0 30px rgba(214, 51, 132, 0.3)",
         "glow-blue": "0 0 30px rgba(13, 110, 253, 0.3)",
         "glow-purple": "0 0 30px rgba(111, 66, 193, 0.3)",
+        soft: "0 2px 15px rgba(0,0,0,0.04), 0 1px 3px rgba(0,0,0,0.03)",
+        "inner-glow": "inset 0 0 20px rgba(214, 51, 132, 0.06)",
       },
       animation: {
         float: "float 6s ease-in-out infinite",
-        "sparkle": "sparkle 2s ease-in-out infinite",
+        "float-slow": "float 8s ease-in-out infinite",
+        "float-slower": "float 10s ease-in-out infinite",
+        sparkle: "sparkle 2s ease-in-out infinite",
         "fade-in": "fadeIn 0.5s ease-out",
         "slide-up": "slideUp 0.5s ease-out",
         "bounce-in": "bounceIn 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55)",
         shimmer: "shimmer 2s linear infinite",
+        "pulse-soft": "pulseSoft 3s ease-in-out infinite",
+        "spin-slow": "spin 12s linear infinite",
       },
       keyframes: {
         float: {
@@ -85,6 +97,10 @@ const config: Config = {
         shimmer: {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
+        },
+        pulseSoft: {
+          "0%, 100%": { opacity: "0.6" },
+          "50%": { opacity: "1" },
         },
       },
     },

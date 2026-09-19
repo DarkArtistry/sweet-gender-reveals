@@ -9,7 +9,6 @@ if (SENDGRID_API_KEY) {
 
 interface SendEmailParams {
   recipientEmail: string;
-  recipientName: string;
   senderName: string;
   customMessage: string;
   emailSubject: string;
@@ -30,7 +29,6 @@ function escapeHtml(str: string): string {
 export async function sendRevealEmail(params: SendEmailParams): Promise<void> {
   const {
     recipientEmail,
-    recipientName,
     senderName,
     customMessage,
     emailSubject,
@@ -46,7 +44,6 @@ export async function sendRevealEmail(params: SendEmailParams): Promise<void> {
   }
 
   // Escape user-provided content
-  const safeRecipientName = escapeHtml(recipientName);
   const safeSenderName = escapeHtml(senderName);
   const safeCustomMessage = escapeHtml(customMessage);
 
@@ -57,13 +54,12 @@ export async function sendRevealEmail(params: SendEmailParams): Promise<void> {
     const msg = {
       to: recipientEmail,
       from: {
-        email: process.env.SENDGRID_FROM_EMAIL || "noreply@sweetgenderreveals.com",
+        email: process.env.SENDGRID_FROM_EMAIL || "support@sweetgenderreveals.com",
         name: "Sweet Gender Reveals",
       },
       subject: emailSubject,
       templateId,
       dynamicTemplateData: {
-        recipientName: safeRecipientName,
         senderName: safeSenderName,
         customMessage: safeCustomMessage,
         revealUrl,
@@ -73,26 +69,36 @@ export async function sendRevealEmail(params: SendEmailParams): Promise<void> {
 
     await sgMail.send(msg);
   } else {
-    // Fallback to plain HTML email
+    // Fallback to plain HTML email — sent to the CUSTOMER with their shareable link
     const htmlContent = `
 <!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>You Have a Special Surprise!</title>
+  <title>Your Gender Reveal Link is Ready!</title>
 </head>
 <body style="margin: 0; padding: 0; background-color: #fff5f5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; margin: 0 auto; padding: 20px;">
     <tr>
       <td style="text-align: center; padding: 40px 20px;">
-        <h1 style="color: #d63384; margin: 0 0 10px; font-size: 28px;">Hey ${safeRecipientName}!</h1>
-        <p style="color: #666; font-size: 18px; margin: 0;">${safeSenderName} has a sweet surprise for you!</p>
+        <h1 style="color: #d63384; margin: 0 0 10px; font-size: 28px;">Your Reveal Link is Ready!</h1>
+        <p style="color: #666; font-size: 18px; margin: 0;">Share this link with your loved ones so they can discover the big surprise!</p>
+      </td>
+    </tr>
+    <tr>
+      <td style="text-align: center; padding: 30px 20px;">
+        <p style="color: #888; font-size: 14px; margin: 0 0 15px;">Your shareable reveal link:</p>
+        <a href="${revealUrl}" style="display: inline-block; background: linear-gradient(135deg, #d63384, #6f42c1); color: white; text-decoration: none; padding: 16px 48px; border-radius: 50px; font-size: 18px; font-weight: 600; box-shadow: 0 4px 15px rgba(214, 51, 132, 0.4);">
+          View Your Reveal
+        </a>
+        <p style="color: #999; font-size: 13px; margin: 15px 0 0; word-break: break-all;">${revealUrl}</p>
       </td>
     </tr>
     ${safeCustomMessage ? `
     <tr>
       <td style="background: white; border-radius: 16px; padding: 30px; margin: 20px 0; box-shadow: 0 4px 20px rgba(0,0,0,0.08);">
+        <p style="color: #888; font-size: 12px; margin: 0 0 8px;">Your custom message:</p>
         <p style="color: #444; font-size: 16px; line-height: 1.6; margin: 0; font-style: italic; text-align: center;">
           "${safeCustomMessage}"
         </p>
@@ -100,16 +106,14 @@ export async function sendRevealEmail(params: SendEmailParams): Promise<void> {
     </tr>
     ` : ""}
     <tr>
-      <td style="text-align: center; padding: 30px 20px;">
-        <a href="${revealUrl}" style="display: inline-block; background: linear-gradient(135deg, #d63384, #6f42c1); color: white; text-decoration: none; padding: 16px 48px; border-radius: 50px; font-size: 18px; font-weight: 600; box-shadow: 0 4px 15px rgba(214, 51, 132, 0.4);">
-          Scratch to Reveal!
-        </a>
+      <td style="text-align: center; padding: 20px;">
+        <p style="color: #888; font-size: 14px; margin: 0 0 15px;">Or share this QR code:</p>
+        <img src="${qrCodeUrl}" alt="QR Code" width="150" height="150" style="border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
       </td>
     </tr>
     <tr>
       <td style="text-align: center; padding: 20px;">
-        <p style="color: #888; font-size: 14px; margin: 0 0 15px;">Or scan this QR code:</p>
-        <img src="${qrCodeUrl}" alt="QR Code" width="150" height="150" style="border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+        <p style="color: #999; font-size: 13px; margin: 0;">This link will expire in 30 days.</p>
       </td>
     </tr>
     <tr>
@@ -125,11 +129,13 @@ export async function sendRevealEmail(params: SendEmailParams): Promise<void> {
     `.trim();
 
     const textContent = `
-Hey ${recipientName}!
+Your Gender Reveal Link is Ready!
 
-${senderName} has a sweet surprise for you!
+Share this link with your loved ones so they can discover the big surprise!
 
-${customMessage ? `"${customMessage}"\n\n` : ""}Click here to scratch and reveal: ${revealUrl}
+Your shareable reveal link: ${revealUrl}
+
+${customMessage ? `Your custom message: "${customMessage}"\n\n` : ""}This link will expire in 30 days.
 
 Made with love by Sweet Gender Reveals
     `.trim();
@@ -137,7 +143,7 @@ Made with love by Sweet Gender Reveals
     const msg = {
       to: recipientEmail,
       from: {
-        email: process.env.SENDGRID_FROM_EMAIL || "noreply@sweetgenderreveals.com",
+        email: process.env.SENDGRID_FROM_EMAIL || "support@sweetgenderreveals.com",
         name: "Sweet Gender Reveals",
       },
       subject: emailSubject,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import QRCode from "qrcode";
@@ -11,8 +11,8 @@ import ShareButtons from "@/components/ShareButtons";
 import { getCupcake, type CupcakePublic } from "@/lib/api";
 
 export default function SuccessPage() {
-  const params = useParams();
-  const shortCode = params?.shortCode as string;
+  const pathname = usePathname();
+  const shortCode = pathname?.split("/").pop() || "";
   const [cupcake, setCupcake] = useState<CupcakePublic | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [loading, setLoading] = useState(true);
@@ -99,11 +99,8 @@ export default function SuccessPage() {
                   transition={{ delay: 0.3 }}
                   className="text-gray-500 mb-8"
                 >
-                  Share the link below with{" "}
-                  <strong className="text-gray-700">
-                    {cupcake?.recipientName}
-                  </strong>{" "}
-                  to let them discover the surprise!
+                  Share this link with your loved ones so they can discover the
+                  big surprise! We&apos;ve also emailed the link to you.
                 </motion.p>
 
                 <motion.div
@@ -155,6 +152,15 @@ export default function SuccessPage() {
                     </p>
                   </motion.div>
                 )}
+
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 0.7 }}
+                  className="mt-6 text-xs text-gray-400"
+                >
+                  This link will expire in 30 days.
+                </motion.p>
               </>
             )}
           </div>

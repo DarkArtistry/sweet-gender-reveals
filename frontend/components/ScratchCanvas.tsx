@@ -8,6 +8,7 @@ interface ScratchCanvasProps {
   height: number;
   onProgress: (progress: number) => void;
   onThresholdReached: () => void;
+  onDirectionChanges?: (count: number) => void;
   threshold?: number;
   disabled?: boolean;
 }
@@ -18,6 +19,7 @@ export default function ScratchCanvas({
   height,
   onProgress,
   onThresholdReached,
+  onDirectionChanges,
   threshold = 0.6,
   disabled = false,
 }: ScratchCanvasProps) {
@@ -25,6 +27,11 @@ export default function ScratchCanvas({
   const isDrawing = useRef(false);
   const thresholdReached = useRef(false);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
+
+  // Direction tracking
+  const lastDirection = useRef<"left" | "right" | null>(null);
+  const directionChanges = useRef(0);
+  const lastRawX = useRef<number | null>(null);
 
   const brushSize = Math.max(width, height) * 0.08;
 
@@ -63,7 +70,6 @@ export default function ScratchCanvas({
       ctx.beginPath();
 
       if (lastPoint.current) {
-        // Interpolate between last and current point for smooth strokes
         const dx = cx - lastPoint.current.x;
         const dy = cy - lastPoint.current.y;
         const dist = Math.sqrt(dx * dx + dy * dy);
@@ -83,6 +89,22 @@ export default function ScratchCanvas({
       ctx.fill();
       lastPoint.current = { x: cx, y: cy };
 
+      // Track horizontal direction changes (minimum 15px movement to count)
+      if (lastRawX.current !== null) {
+        const deltaX = x - lastRawX.current;
+        if (Math.abs(deltaX) > 15) {
+          const dir: "left" | "right" = deltaX < 0 ? "left" : "right";
+          if (lastDirection.current !== null && dir !== lastDirection.current) {
+            directionChanges.current++;
+            onDirectionChanges?.(directionChanges.current);
+          }
+          lastDirection.current = dir;
+          lastRawX.current = x;
+        }
+      } else {
+        lastRawX.current = x;
+      }
+
       const progress = getProgress();
       onProgress(progress);
 
@@ -91,7 +113,7 @@ export default function ScratchCanvas({
         onThresholdReached();
       }
     },
-    [brushSize, disabled, getProgress, onProgress, onThresholdReached, threshold]
+    [brushSize, disabled, getProgress, onProgress, onThresholdReached, onDirectionChanges, threshold]
   );
 
   useEffect(() => {
@@ -101,7 +123,6 @@ export default function ScratchCanvas({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Set canvas resolution for retina
     const dpr = window.devicePixelRatio || 1;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
@@ -122,6 +143,7 @@ export default function ScratchCanvas({
       e.preventDefault();
       isDrawing.current = true;
       lastPoint.current = null;
+      lastRawX.current = null;
       const point = "touches" in e ? e.touches[0] : e;
       scratch(point.clientX, point.clientY);
     };
@@ -160,7 +182,7 @@ export default function ScratchCanvas({
   return (
     <canvas
       ref={canvasRef}
-      style={{ width, height, touchAction: "none" }}
+      style={{ width: "100%", height: "100%", touchAction: "none" }}
       className={`rounded-2xl ${disabled ? "opacity-50 pointer-events-none" : "cursor-pointer"}`}
     />
   );

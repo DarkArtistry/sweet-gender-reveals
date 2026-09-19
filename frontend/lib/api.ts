@@ -48,32 +48,32 @@ export class ApiError extends Error {
 
 // --- Types ---
 
+export type Gender = "pink" | "blue" | "twin-pink" | "twin-blue" | "twin-mixed";
+
 export interface CupcakePublic {
   shortCode: string;
   recipientName: string;
   senderName: string;
   customMessage: string;
   isRevealed: boolean;
-  gender?: "pink" | "blue";
+  gender?: Gender;
   revealedAt?: string;
   scheduledRevealAt?: string;
+  expiresAt?: string;
   designId?: string;
   qrCodeUrl?: string;
 }
 
 export interface CupcakeOwned extends CupcakePublic {
-  recipientEmail?: string;
   paymentStatus: string;
   createdAt: string;
 }
 
 export interface CreateCupcakeRequest {
-  gender: "pink" | "blue";
-  recipientName: string;
+  gender: Gender;
+  lastName: string;
   senderName: string;
   customMessage?: string;
-  emailSubject?: string;
-  recipientEmail?: string;
   scheduledRevealAt?: string;
   designId?: string;
 }
@@ -85,7 +85,7 @@ export interface CreateCupcakeResponse {
 }
 
 export interface RevealResponse {
-  gender: "pink" | "blue";
+  gender: Gender;
   recipientName: string;
   senderName: string;
   customMessage: string;
@@ -121,7 +121,7 @@ export async function updateCupcake(
   data: Partial<
     Pick<
       CreateCupcakeRequest,
-      "customMessage" | "recipientEmail" | "scheduledRevealAt"
+      "customMessage" | "scheduledRevealAt"
     >
   >
 ): Promise<{ success: boolean }> {

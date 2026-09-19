@@ -28,6 +28,9 @@ export default function DateTimePicker({ value, onChange }: DateTimePickerProps)
         Leave empty for an immediate reveal. Otherwise, recipients will see a
         countdown until the scheduled time.
       </p>
+      <p className="text-xs text-gray-400 mt-1">
+        Times are in your local timezone ({Intl.DateTimeFormat().resolvedOptions().timeZone}).
+      </p>
     </div>
   );
 }

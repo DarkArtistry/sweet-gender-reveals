@@ -81,17 +81,25 @@ export default function ShakeDetector({ onShake, disabled = false }: ShakeDetect
   }
 
   return (
-    <motion.div
-      animate={{ rotate: [-3, 3, -3] }}
-      transition={{ duration: 0.3, repeat: Infinity, ease: "easeInOut" }}
-      className="text-center"
-    >
-      <p className="text-xl font-heading font-bold text-purple mb-2">
-        Shake Your Phone!
-      </p>
-      <p className="text-sm text-gray-500">
-        Give it a good shake to reveal the surprise
-      </p>
-    </motion.div>
+    <div className="text-center">
+      <motion.div
+        animate={{ rotate: [-3, 3, -3] }}
+        transition={{ duration: 0.3, repeat: Infinity, ease: "easeInOut" }}
+      >
+        <p className="text-xl font-heading font-bold text-purple mb-2">
+          Shake Your Phone!
+        </p>
+        <p className="text-sm text-gray-500">
+          Give it a good shake to reveal the surprise
+        </p>
+      </motion.div>
+      <button
+        onClick={onShake}
+        disabled={disabled}
+        className="mt-3 text-sm text-purple underline underline-offset-2 disabled:opacity-50"
+      >
+        or tap here to reveal
+      </button>
+    </div>
   );
 }

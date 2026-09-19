@@ -1,20 +1,24 @@
 /** @type {import('next').NextConfig} */
+const isExport = process.env.NEXT_EXPORT === "1";
+
 const nextConfig = {
+  // Static export only during production build (NEXT_EXPORT=1)
+  ...(isExport ? { output: "export" } : {}),
   images: {
     unoptimized: true,
   },
-  // Dev-only: proxy API calls to Firebase emulator
-  async rewrites() {
-    return process.env.NODE_ENV === "development"
-      ? [
-          {
-            source: "/api/:path*",
-            destination:
-              "http://localhost:5001/sweet-gender-reveals-6032c/us-central1/:path*",
-          },
-        ]
-      : [];
-  },
+  // Dev-only rewrites: map /r/:code and /success/:code to flat pages
+  // (In production, Firebase Hosting rewrites handle this)
+  ...(isExport
+    ? {}
+    : {
+        async rewrites() {
+          return [
+            { source: "/r/:shortCode", destination: "/r" },
+            { source: "/success/:shortCode", destination: "/success" },
+          ];
+        },
+      }),
 };
 
 module.exports = nextConfig;

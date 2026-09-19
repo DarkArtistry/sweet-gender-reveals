@@ -48,11 +48,11 @@ export default function CupcakeCard({ cupcake, index }: CupcakeCardProps) {
             }`}
           />
           <span className="font-heading font-bold text-base truncate">
-            For {cupcake.recipientName}
+            {cupcake.recipientName ? `For ${cupcake.recipientName}` : `From ${cupcake.senderName}`}
           </span>
         </div>
         <p className="text-sm text-gray-500">
-          From {cupcake.senderName}
+          {cupcake.recipientName ? `From ${cupcake.senderName}` : cupcake.shortCode}
           {cupcake.scheduledRevealAt && (
             <>
               {" \u00b7 "}
@@ -63,7 +63,14 @@ export default function CupcakeCard({ cupcake, index }: CupcakeCardProps) {
         </p>
         <p className="text-xs text-gray-400 mt-1">
           {cupcake.isRevealed
-            ? `Revealed ${cupcake.gender === "pink" ? "\uD83C\uDF80 Girl" : "\uD83D\uDC99 Boy"}`
+            ? `Revealed ${
+                cupcake.gender === "pink" ? "\uD83C\uDF80 Girl"
+                : cupcake.gender === "blue" ? "\uD83D\uDC99 Boy"
+                : cupcake.gender === "twin-pink" ? "\uD83C\uDF80\uD83C\uDF80 Twin Girls"
+                : cupcake.gender === "twin-blue" ? "\uD83D\uDC99\uD83D\uDC99 Twin Boys"
+                : cupcake.gender === "twin-mixed" ? "\uD83C\uDF80\uD83D\uDC99 Twins"
+                : ""
+              }`
             : isPending
             ? "Payment pending"
             : "Awaiting reveal"}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useCallback, useRef } from "react";
-import { useParams } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { motion } from "framer-motion";
 import Image from "next/image";
 import {
@@ -17,19 +17,31 @@ import ShakeDetector from "@/components/ShakeDetector";
 import CountdownTimer from "@/components/CountdownTimer";
 import CelebrationOverlay from "@/components/CelebrationOverlay";
 import Logo from "@/components/Logo";
+import { getDesignPrefix } from "@/lib/design";
 
 type RevealState =
   | "loading"
   | "error"
+  | "expired"
   | "scheduled"
   | "ready"
   | "interacting"
   | "revealing"
   | "celebrating";
 
+// Thresholds for scratch reveal
+const CELEBRATION_THRESHOLD = 0.55; // 55% — show celebration overlay
+const MIN_DIRECTION_CHANGES = 5;    // Require 5 left/right direction switches
+
+// Map gender to the cupcake color shown behind the scratch layer
+function getCupcakeColor(gender: string): "pink" | "blue" {
+  if (gender === "blue" || gender === "twin-blue") return "blue";
+  return "pink";
+}
+
 export default function RevealPage() {
-  const params = useParams();
-  const shortCode = params?.shortCode as string;
+  const pathname = usePathname();
+  const shortCode = pathname?.split("/").pop() || "";
   const { isMobile } = useDeviceType();
 
   const [state, setState] = useState<RevealState>("loading");
@@ -37,7 +49,39 @@ export default function RevealPage() {
   const [revealData, setRevealData] = useState<RevealResponse | null>(null);
   const [error, setError] = useState("");
   const [scratchProgress, setScratchProgress] = useState(0);
+  const [imagesReady, setImagesReady] = useState(false);
+
+  // Refs for scratch tracking
   const revealCalled = useRef(false);
+  const revealFetching = useRef(false);
+  const revealDataRef = useRef<RevealResponse | null>(null);
+  const scratchProgressRef = useRef(0);
+  const celebrationTriggered = useRef(false);
+  const directionChangesRef = useRef(0);
+
+  // Preload cupcake images for the selected design before allowing interaction
+  const designPrefix = getDesignPrefix(cupcake?.designId);
+  useEffect(() => {
+    if (!designPrefix) return;
+    const srcs = [
+      `/assets/${designPrefix}-default.png`,
+      `/assets/${designPrefix}-pink.png`,
+      `/assets/${designPrefix}-blue.png`,
+    ];
+    let loaded = 0;
+    srcs.forEach((src) => {
+      const img = new window.Image();
+      img.onload = () => {
+        loaded++;
+        if (loaded === srcs.length) setImagesReady(true);
+      };
+      img.onerror = () => {
+        loaded++;
+        if (loaded === srcs.length) setImagesReady(true);
+      };
+      img.src = src;
+    });
+  }, [designPrefix]);
 
   useEffect(() => {
     if (!shortCode) {
@@ -58,10 +102,27 @@ export default function RevealPage() {
           setState("scheduled");
         } else {
           setState("ready");
+          // Immediately fetch gender so colored cupcake is ready behind scratch
+          if (!revealFetching.current && !revealCalled.current) {
+            revealFetching.current = true;
+            revealCupcake(shortCode)
+              .then((result) => {
+                revealCalled.current = true;
+                setRevealData(result);
+                revealDataRef.current = result;
+              })
+              .catch(() => {
+                revealFetching.current = false;
+              });
+          }
         }
       } catch (err) {
         if (err instanceof ApiError && err.status === 402) {
           setError("This reveal is not ready yet. Payment may still be processing.");
+        } else if (err instanceof ApiError && err.status === 410) {
+          setError("This reveal link has expired.");
+          setState("expired");
+          return;
         } else {
           setError("Could not load this reveal. It may not exist.");
         }
@@ -71,14 +132,24 @@ export default function RevealPage() {
     load();
   }, [shortCode]);
 
+  // Immediate reveal for mobile shake (shows spinner, then celebration)
   const doReveal = useCallback(async () => {
-    if (revealCalled.current || !shortCode) return;
+    if (!shortCode) return;
+
+    // If reveal data was already pre-fetched, go straight to celebration
+    if (revealDataRef.current) {
+      setState("celebrating");
+      return;
+    }
+
+    if (revealCalled.current) return;
     revealCalled.current = true;
     setState("revealing");
 
     try {
       const result = await revealCupcake(shortCode);
       setRevealData(result);
+      revealDataRef.current = result;
       setTimeout(() => setState("celebrating"), 500);
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
@@ -90,6 +161,36 @@ export default function RevealPage() {
       revealCalled.current = false;
     }
   }, [shortCode]);
+
+  // Track direction changes from ScratchCanvas
+  const handleDirectionChanges = useCallback((count: number) => {
+    directionChangesRef.current = count;
+  }, []);
+
+  // Handle scratch progress — require direction changes + progress for celebration
+  const handleScratchProgress = useCallback(
+    (p: number) => {
+      setScratchProgress(p);
+      scratchProgressRef.current = p;
+
+      // Transition to interacting state on first scratch
+      if (p > 0.01 && state === "ready") {
+        setState("interacting");
+      }
+
+      // Show celebration when: enough scratched + enough direction changes + API returned
+      if (
+        p >= CELEBRATION_THRESHOLD &&
+        directionChangesRef.current >= MIN_DIRECTION_CHANGES &&
+        revealDataRef.current &&
+        !celebrationTriggered.current
+      ) {
+        celebrationTriggered.current = true;
+        setState("celebrating");
+      }
+    },
+    [state]
+  );
 
   const handleCountdownComplete = useCallback(() => {
     setState("ready");
@@ -114,7 +215,7 @@ export default function RevealPage() {
       <div className="relative z-10 flex flex-col items-center justify-center min-h-screen px-4 py-8">
         <Logo size={48} className="mb-6" />
 
-        {state === "loading" && (
+        {(state === "loading" || (state === "ready" && !imagesReady)) && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -125,14 +226,16 @@ export default function RevealPage() {
           </motion.div>
         )}
 
-        {state === "error" && (
+        {(state === "error" || state === "expired") && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             className="glass-card-lg p-8 text-center max-w-md"
           >
-            <div className="text-4xl mb-4">{"\uD83D\uDE1E"}</div>
-            <h2 className="text-xl font-bold font-heading mb-2">Oops!</h2>
+            <div className="text-4xl mb-4">{state === "expired" ? "\u231B" : "\uD83D\uDE1E"}</div>
+            <h2 className="text-xl font-bold font-heading mb-2">
+              {state === "expired" ? "Link Expired" : "Oops!"}
+            </h2>
             <p className="text-gray-500">{error}</p>
           </motion.div>
         )}
@@ -145,7 +248,7 @@ export default function RevealPage() {
           >
             <div className="text-4xl mb-4">{"\u23F3"}</div>
             <h2 className="text-2xl font-bold font-heading mb-2">
-              Hey {cupcake.recipientName}!
+              A Sweet Surprise Awaits!
             </h2>
             <p className="text-gray-500 mb-6">
               {cupcake.senderName} has a surprise for you, but you&apos;ll have
@@ -159,17 +262,17 @@ export default function RevealPage() {
         )}
 
         {(state === "ready" || state === "interacting" || state === "revealing") &&
-          cupcake && (
+          cupcake && imagesReady && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               className="text-center max-w-md w-full"
             >
               <h2 className="text-2xl sm:text-3xl font-bold font-heading mb-1">
-                Hey {cupcake.recipientName}!
+                A Sweet Surprise!
               </h2>
               <p className="text-gray-500 mb-6">
-                {cupcake.senderName} has a sweet surprise for you
+                From {cupcake.senderName}
               </p>
 
               {cupcake.customMessage && (
@@ -187,43 +290,50 @@ export default function RevealPage() {
 
               <div className="relative inline-block mb-6">
                 <div className="w-[260px] h-[347px] sm:w-[300px] sm:h-[400px] relative mx-auto rounded-2xl overflow-hidden">
-                  <Image
-                    src={
-                      revealData
-                        ? `/assets/cupcake1-${revealData.gender === "pink" ? "pink" : "blue"}.png`
-                        : "/assets/cupcake1-default.png"
-                    }
-                    alt="Cupcake"
-                    fill
-                    className="object-contain"
-                  />
+                  {/* Layer 1: Mystery shimmer (visible through scratched areas before color reveal) */}
+                  <div className="absolute inset-0 bg-gradient-to-br from-pink-200/50 via-purple-100/40 to-blue-200/50 z-0" />
 
-                  {!isMobile && (
-                    <div className="absolute inset-0">
-                      <ScratchCanvas
-                        coverSrc="/assets/cupcake1-default.png"
-                        width={300}
-                        height={400}
-                        onProgress={(p) => {
-                          setScratchProgress(p);
-                          if (p > 0.01 && state === "ready") {
-                            setState("interacting");
-                          }
-                        }}
-                        onThresholdReached={doReveal}
-                        disabled={false}
+                  {/* Layer 2: Colored cupcake (appears after API returns — visible through scratches) */}
+                  {revealData && (
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: 0.3 }}
+                      className="absolute inset-0 z-[1]"
+                    >
+                      <Image
+                        src={`/assets/${designPrefix}-${getCupcakeColor(revealData.gender)}.png`}
+                        alt="Revealed cupcake"
+                        fill
+                        className="object-contain"
                       />
-                    </div>
+                    </motion.div>
                   )}
 
+                  {/* Layer 3: Scratch canvas cover — scratch to reveal what's underneath */}
+                  <div className="absolute inset-0 z-[2]">
+                    <ScratchCanvas
+                      coverSrc={`/assets/${designPrefix}-default.png`}
+                      width={300}
+                      height={400}
+                      onProgress={handleScratchProgress}
+                      onThresholdReached={() => {}}
+                      onDirectionChanges={handleDirectionChanges}
+                      threshold={1}
+                      disabled={false}
+                    />
+                  </div>
+
+                  {/* Mobile shake spinner overlay */}
                   {state === "revealing" && (
-                    <div className="absolute inset-0 bg-white/60 backdrop-blur-sm flex items-center justify-center rounded-2xl">
+                    <div className="absolute inset-0 z-[3] bg-white/60 backdrop-blur-sm flex items-center justify-center rounded-2xl">
                       <div className="w-10 h-10 border-4 border-pink-light border-t-pink rounded-full animate-spin" />
                     </div>
                   )}
                 </div>
 
-                {!isMobile && state === "interacting" && (
+                {/* Progress bar — visible on all devices while scratching */}
+                {state === "interacting" && (
                   <div className="mt-3 w-full max-w-[300px] mx-auto">
                     <div className="h-1.5 bg-gray-200 rounded-full overflow-hidden">
                       <motion.div
@@ -238,7 +348,7 @@ export default function RevealPage() {
                 )}
               </div>
 
-              {!isMobile && state === "ready" && (
+              {state === "ready" && (
                 <motion.p
                   animate={{ opacity: [0.5, 1, 0.5] }}
                   transition={{ duration: 2, repeat: Infinity }}
@@ -248,9 +358,11 @@ export default function RevealPage() {
                 </motion.p>
               )}
 
-              {isMobile && (
-                <div className="mt-2">
-                  <ShakeDetector onShake={doReveal} disabled={state === "revealing"} />
+              {/* Mobile: shake as secondary option */}
+              {isMobile && (state === "ready" || state === "interacting") && (
+                <div className="mt-4">
+                  <p className="text-xs text-gray-400 mb-2">or</p>
+                  <ShakeDetector onShake={doReveal} disabled={false} />
                 </div>
               )}
             </motion.div>
@@ -263,6 +375,7 @@ export default function RevealPage() {
             recipientName={revealData.recipientName}
             senderName={revealData.senderName}
             customMessage={revealData.customMessage}
+            designId={cupcake?.designId}
           />
         )}
       </div>

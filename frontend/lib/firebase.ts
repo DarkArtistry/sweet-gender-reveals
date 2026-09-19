@@ -1,10 +1,15 @@
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth, connectAuthEmulator, type Auth } from "firebase/auth";
+import { getAnalytics, isSupported, type Analytics } from "firebase/analytics";
 
 const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY || "demo-key",
   authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
   projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: "sweet-gender-reveals-6032c.firebasestorage.app",
+  messagingSenderId: "373898986300",
+  appId: "1:373898986300:web:a511c208bb148eeeb31439",
+  measurementId: "G-J923BBSGZ2",
 };
 
 let _app: FirebaseApp | null = null;
@@ -39,6 +44,18 @@ function getFirebaseAuth(): Auth {
     }
   }
   return _auth;
+}
+
+// Initialize Analytics (browser-only, lazy)
+let _analytics: Analytics | null = null;
+export function initAnalytics() {
+  if (typeof window !== "undefined" && !_analytics) {
+    isSupported().then((supported) => {
+      if (supported) {
+        _analytics = getAnalytics(getFirebaseApp());
+      }
+    });
+  }
 }
 
 // Proxy that lazily initializes — safe to import in any module

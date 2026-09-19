@@ -1,7 +1,7 @@
 import * as functions from "firebase-functions";
-import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import * as crypto from "crypto";
+import { db } from "./db";
 
 // Rate limiting: 10 reveals per minute per IP
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
@@ -12,7 +12,6 @@ function hashIP(ip: string): string {
 }
 
 async function checkRateLimit(ip: string): Promise<boolean> {
-  const db = admin.firestore();
   const ipHash = hashIP(ip);
   const rateLimitRef = db.collection("rateLimits").doc(ipHash);
 
@@ -85,17 +84,25 @@ export const revealCupcake = functions.https.onRequest(async (req, res) => {
     const pathParts = req.path.split("/").filter(Boolean);
     const shortCode = pathParts[pathParts.length - 1];
 
-    if (!shortCode || shortCode.length !== 8) {
+    if (!shortCode || shortCode.length < 4 || shortCode.length > 50) {
       res.status(400).json({ error: "Invalid short code" });
       return;
     }
 
-    const db = admin.firestore();
-    const snapshot = await db
+    // Try lowercase (new slug format) then uppercase (legacy 8-char codes)
+    let snapshot = await db
       .collection("cupcakes")
-      .where("shortCode", "==", shortCode.toUpperCase())
+      .where("shortCode", "==", shortCode.toLowerCase())
       .limit(1)
       .get();
+
+    if (snapshot.empty) {
+      snapshot = await db
+        .collection("cupcakes")
+        .where("shortCode", "==", shortCode.toUpperCase())
+        .limit(1)
+        .get();
+    }
 
     if (snapshot.empty) {
       res.status(404).json({ error: "Cupcake not found" });
@@ -110,6 +117,15 @@ export const revealCupcake = functions.https.onRequest(async (req, res) => {
     if (data.paymentStatus !== "completed") {
       res.status(402).json({ error: "Payment not completed" });
       return;
+    }
+
+    // Check expiry
+    if (data.expiresAt) {
+      const expiryDate = data.expiresAt.toDate?.() ?? new Date(data.expiresAt);
+      if (expiryDate < new Date()) {
+        res.status(410).json({ error: "This reveal link has expired." });
+        return;
+      }
     }
 
     // Check scheduled reveal time
@@ -136,7 +152,7 @@ export const revealCupcake = functions.https.onRequest(async (req, res) => {
     // Return the gender
     res.status(200).json({
       gender: data.gender,
-      recipientName: data.recipientName,
+      recipientName: data.recipientName || "",
       senderName: data.senderName,
       customMessage: data.customMessage,
     });

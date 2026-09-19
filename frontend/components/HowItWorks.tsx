@@ -7,21 +7,21 @@ const steps = [
     number: "1",
     title: "Choose & Personalize",
     description:
-      "Pick pink or blue, add a sweet message, and set a scheduled reveal time if you'd like.",
+      "Pick the gender (or twins!), add a personal message, and get a link with your family name.",
     icon: "\uD83E\uDDC1",
   },
   {
     number: "2",
-    title: "Share the Link",
+    title: "Get Your Link",
     description:
-      "Send the reveal link via text, email, or QR code to your loved ones.",
+      "After payment, your personalized reveal link is emailed to you. Share it with family and friends!",
     icon: "\uD83D\uDD17",
   },
   {
     number: "3",
     title: "Scratch or Shake!",
     description:
-      "Recipients scratch on desktop or shake on mobile to uncover the big surprise!",
+      "Your loved ones scratch the cupcake to uncover the big surprise! On mobile, they can also shake or tap to reveal.",
     icon: "\uD83C\uDF89",
   },
 ];

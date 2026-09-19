@@ -1,6 +1,6 @@
 import * as functions from "firebase-functions";
-import * as admin from "firebase-admin";
 import { verifyAuth, AuthError } from "./verifyAuth";
+import { db } from "./db";
 
 export const getUserCupcakes = functions.https.onRequest(async (req, res) => {
   // Handle CORS
@@ -30,7 +30,6 @@ export const getUserCupcakes = functions.https.onRequest(async (req, res) => {
       throw err;
     }
 
-    const db = admin.firestore();
     const snapshot = await db
       .collection("cupcakes")
       .where("ownerId", "==", uid)
@@ -43,15 +42,15 @@ export const getUserCupcakes = functions.https.onRequest(async (req, res) => {
       return {
         shortCode: data.shortCode,
         designId: data.designId || "classic-v1",
-        recipientName: data.recipientName,
+        recipientName: data.recipientName || "",
         senderName: data.senderName,
         customMessage: data.customMessage,
-        recipientEmail: data.recipientEmail || null,
         gender: data.gender,
         isRevealed: data.isRevealed,
         paymentStatus: data.paymentStatus,
         qrCodeUrl: data.qrCodeUrl || null,
         scheduledRevealAt: data.scheduledRevealAt?.toDate?.()?.toISOString() || null,
+        expiresAt: data.expiresAt?.toDate?.()?.toISOString() || null,
         revealedAt: data.revealedAt?.toDate?.()?.toISOString() || null,
         createdAt: data.createdAt?.toDate?.()?.toISOString() || null,
       };

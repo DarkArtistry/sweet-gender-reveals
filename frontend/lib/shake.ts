@@ -20,7 +20,10 @@ export function createShakeDetector(
   let listening = false;
 
   function handleMotion(e: DeviceMotionEvent) {
-    const acc = e.accelerationIncludingGravity;
+    // Prefer acceleration (without gravity) — more reliable on Android
+    const acc = (e.acceleration?.x !== null && e.acceleration?.y !== null && e.acceleration?.z !== null)
+      ? e.acceleration
+      : e.accelerationIncludingGravity;
     if (!acc || acc.x === null || acc.y === null || acc.z === null) return;
 
     const now = Date.now();

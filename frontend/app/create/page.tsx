@@ -6,20 +6,26 @@ import { motion } from "framer-motion";
 import AuthGuard from "@/components/AuthGuard";
 import PageTransition from "@/components/PageTransition";
 import GenderSelector from "@/components/GenderSelector";
+import DesignSelector from "@/components/DesignSelector";
 import DateTimePicker from "@/components/DateTimePicker";
 import { useToast } from "@/lib/hooks/useToast";
-import { createCupcake } from "@/lib/api";
+import { createCupcake, type Gender } from "@/lib/api";
+
+const TWIN_GENDERS: Gender[] = ["twin-pink", "twin-blue", "twin-mixed"];
 
 export default function CreatePage() {
-  const [gender, setGender] = useState<"pink" | "blue" | null>(null);
-  const [recipientName, setRecipientName] = useState("");
+  const [gender, setGender] = useState<Gender | null>(null);
+  const [designId, setDesignId] = useState("classic-v1");
+  const [lastName, setLastName] = useState("");
   const [senderName, setSenderName] = useState("");
   const [customMessage, setCustomMessage] = useState("");
-  const [recipientEmail, setRecipientEmail] = useState("");
   const [scheduledRevealAt, setScheduledRevealAt] = useState("");
   const [loading, setLoading] = useState(false);
   const toast = useToast();
   const router = useRouter();
+
+  const isTwins = gender ? TWIN_GENDERS.includes(gender) : false;
+  const price = isTwins ? "$12.99" : "$9.99";
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,12 +34,12 @@ export default function CreatePage() {
       toast.error("Please select a gender.");
       return;
     }
-    if (!recipientName.trim()) {
-      toast.error("Recipient name is required.");
+    if (!lastName.trim()) {
+      toast.error("Last name is required.");
       return;
     }
     if (!senderName.trim()) {
-      toast.error("Sender name is required.");
+      toast.error("Your name is required.");
       return;
     }
 
@@ -41,14 +47,13 @@ export default function CreatePage() {
     try {
       const result = await createCupcake({
         gender,
-        recipientName: recipientName.trim(),
+        lastName: lastName.trim(),
         senderName: senderName.trim(),
         customMessage: customMessage.trim() || undefined,
-        recipientEmail: recipientEmail.trim() || undefined,
         scheduledRevealAt: scheduledRevealAt
           ? new Date(scheduledRevealAt).toISOString()
           : undefined,
-        designId: "classic-v1",
+        designId,
       });
 
       if (result.demoMode) {
@@ -81,7 +86,7 @@ export default function CreatePage() {
                 Create Your <span className="text-gradient-brand">Reveal</span>
               </h1>
               <p className="text-gray-500">
-                Personalize your virtual cupcake gender reveal.
+                Set up your virtual cupcake gender reveal.
               </p>
             </motion.div>
 
@@ -95,10 +100,22 @@ export default function CreatePage() {
                 <label className="label-brand text-base mb-3 block">
                   What&apos;s the Gender?
                 </label>
-                <GenderSelector value={gender} onChange={setGender} />
+                <GenderSelector value={gender} onChange={setGender} designId={designId} />
               </motion.div>
 
-              {/* Personalization */}
+              {/* Cupcake Design */}
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.15 }}
+              >
+                <label className="label-brand text-base mb-3 block">
+                  Choose Your Cupcake
+                </label>
+                <DesignSelector value={designId} onChange={setDesignId} />
+              </motion.div>
+
+              {/* Details */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -106,23 +123,27 @@ export default function CreatePage() {
                 className="glass-card p-6 space-y-4"
               >
                 <h2 className="font-heading font-bold text-lg mb-1">
-                  Personalize
+                  Your Details
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="label-brand">Recipient Name *</label>
+                    <label className="label-brand">Last Name *</label>
                     <input
                       type="text"
-                      value={recipientName}
-                      onChange={(e) => setRecipientName(e.target.value)}
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
                       className="input-brand"
-                      placeholder="e.g. Grandma"
+                      placeholder="e.g. De Yager"
                       maxLength={50}
                       required
                     />
+                    <p className="text-xs text-gray-400 mt-1">
+                      Your link will be personalized: /r/baby
+                      {lastName.trim().toLowerCase().replace(/[^a-z0-9]/g, "") || "..."}
+                    </p>
                   </div>
                   <div>
-                    <label className="label-brand">Your Name *</label>
+                    <label className="label-brand">Your Name(s) *</label>
                     <input
                       type="text"
                       value={senderName}
@@ -149,23 +170,6 @@ export default function CreatePage() {
                   />
                   <p className="text-xs text-gray-400 mt-1 text-right">
                     {customMessage.length}/300
-                  </p>
-                </div>
-                <div>
-                  <label className="label-brand">
-                    Recipient Email{" "}
-                    <span className="text-gray-400 font-normal">(optional)</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={recipientEmail}
-                    onChange={(e) => setRecipientEmail(e.target.value)}
-                    className="input-brand"
-                    placeholder="recipient@email.com"
-                  />
-                  <p className="text-xs text-gray-400 mt-1">
-                    We&apos;ll send them an email with the reveal link. You can
-                    also share the link manually.
                   </p>
                 </div>
               </motion.div>
@@ -204,11 +208,11 @@ export default function CreatePage() {
                       Processing...
                     </span>
                   ) : (
-                    "Continue to Payment — $2.99"
+                    `Continue to Payment — ${price}`
                   )}
                 </button>
                 <p className="text-xs text-gray-400 mt-3">
-                  Secure payment via Stripe. No hidden fees.
+                  Secure payment via Stripe. The reveal link will be emailed to you.
                 </p>
               </motion.div>
             </form>

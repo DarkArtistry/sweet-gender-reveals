@@ -2,6 +2,7 @@ import * as functions from "firebase-functions";
 import * as admin from "firebase-admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { verifyAuth, AuthError } from "./verifyAuth";
+import { db } from "./db";
 
 interface UpdateCupcakeRequest {
   customMessage?: string;
@@ -41,17 +42,25 @@ export const updateCupcake = functions.https.onRequest(async (req, res) => {
     const pathParts = req.path.split("/").filter(Boolean);
     const shortCode = pathParts[pathParts.length - 1];
 
-    if (!shortCode || shortCode.length !== 8) {
+    if (!shortCode || shortCode.length < 4 || shortCode.length > 50) {
       res.status(400).json({ error: "Invalid short code" });
       return;
     }
 
-    const db = admin.firestore();
-    const snapshot = await db
+    // Try lowercase (new slug format) then uppercase (legacy 8-char codes)
+    let snapshot = await db
       .collection("cupcakes")
-      .where("shortCode", "==", shortCode.toUpperCase())
+      .where("shortCode", "==", shortCode.toLowerCase())
       .limit(1)
       .get();
+
+    if (snapshot.empty) {
+      snapshot = await db
+        .collection("cupcakes")
+        .where("shortCode", "==", shortCode.toUpperCase())
+        .limit(1)
+        .get();
+    }
 
     if (snapshot.empty) {
       res.status(404).json({ error: "Cupcake not found" });

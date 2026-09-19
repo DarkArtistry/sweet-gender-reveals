@@ -21,7 +21,7 @@ export default function Navbar() {
     >
       <div className="section-container flex items-center justify-between h-16">
         <Link href="/" className="flex items-center gap-2 group">
-          <Logo size={36} animate={false} />
+          <Logo size={72} animate={false} />
           <span className="font-heading text-lg font-bold text-gradient-brand hidden sm:inline">
             Sweet Gender Reveals
           </span>

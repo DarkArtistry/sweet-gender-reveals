@@ -3,6 +3,7 @@ import * as admin from "firebase-admin";
 import Stripe from "stripe";
 import { sendRevealEmail } from "./sendEmail";
 import { generateAndStoreQR } from "./generateQR";
+import { db } from "./db";
 
 const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
 const stripe = STRIPE_SECRET_KEY ? new Stripe(STRIPE_SECRET_KEY) : null;
@@ -61,7 +62,6 @@ export const stripeWebhook = functions.https.onRequest(async (req, res) => {
         return;
       }
 
-      const db = admin.firestore();
       const cupcakeRef = db.collection("cupcakes").doc(cupcakeId);
       const cupcakeDoc = await cupcakeRef.get();
 
@@ -80,7 +80,8 @@ export const stripeWebhook = functions.https.onRequest(async (req, res) => {
         return;
       }
 
-      const baseUrl = process.env.BASE_URL || "https://sweetgenderreveals.com";
+      // Use Firebase hosting URL
+      const baseUrl = process.env.BASE_URL || "https://sweet-gender-reveals-6032c.web.app";
       const revealUrl = `${baseUrl}/r/${shortCode}`;
 
       // CRITICAL: Mark payment as completed FIRST, before QR/email
@@ -98,15 +99,15 @@ export const stripeWebhook = functions.https.onRequest(async (req, res) => {
         console.error("QR generation failed (non-critical):", err);
       }
 
-      // Send email (non-critical — wrapped separately)
-      if (cupcakeData.recipientEmail) {
+      // Send reveal link to customer's own email
+      const customerEmail = cupcakeData.customerEmail;
+      if (customerEmail) {
         try {
           await sendRevealEmail({
-            recipientEmail: cupcakeData.recipientEmail,
-            recipientName: cupcakeData.recipientName,
+            recipientEmail: customerEmail,
             senderName: cupcakeData.senderName,
             customMessage: cupcakeData.customMessage,
-            emailSubject: cupcakeData.emailSubject,
+            emailSubject: "Your gender reveal link is ready!",
             revealUrl,
             qrCodeUrl,
           });

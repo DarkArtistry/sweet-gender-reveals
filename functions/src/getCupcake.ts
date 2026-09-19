@@ -1,5 +1,5 @@
 import * as functions from "firebase-functions";
-import * as admin from "firebase-admin";
+import { db } from "./db";
 
 export const getCupcake = functions.https.onRequest(async (req, res) => {
   // Handle CORS
@@ -22,17 +22,25 @@ export const getCupcake = functions.https.onRequest(async (req, res) => {
     const pathParts = req.path.split("/").filter(Boolean);
     const shortCode = pathParts[pathParts.length - 1];
 
-    if (!shortCode || shortCode.length !== 8) {
+    if (!shortCode || shortCode.length < 4 || shortCode.length > 50) {
       res.status(400).json({ error: "Invalid short code" });
       return;
     }
 
-    const db = admin.firestore();
-    const snapshot = await db
+    // Try lowercase (new slug format) then uppercase (legacy 8-char codes)
+    let snapshot = await db
       .collection("cupcakes")
-      .where("shortCode", "==", shortCode.toUpperCase())
+      .where("shortCode", "==", shortCode.toLowerCase())
       .limit(1)
       .get();
+
+    if (snapshot.empty) {
+      snapshot = await db
+        .collection("cupcakes")
+        .where("shortCode", "==", shortCode.toUpperCase())
+        .limit(1)
+        .get();
+    }
 
     if (snapshot.empty) {
       res.status(404).json({ error: "Cupcake not found" });
@@ -48,15 +56,25 @@ export const getCupcake = functions.https.onRequest(async (req, res) => {
       return;
     }
 
+    // Check expiry
+    if (data.expiresAt) {
+      const expiryDate = data.expiresAt.toDate?.() ?? new Date(data.expiresAt);
+      if (expiryDate < new Date()) {
+        res.status(410).json({ error: "This reveal link has expired." });
+        return;
+      }
+    }
+
     // Return cupcake data WITHOUT gender (until revealed)
     const response: Record<string, unknown> = {
       shortCode: data.shortCode,
       designId: data.designId || "classic-v1",
-      recipientName: data.recipientName,
+      recipientName: data.recipientName || "",
       senderName: data.senderName,
       customMessage: data.customMessage,
       isRevealed: data.isRevealed,
       qrCodeUrl: data.qrCodeUrl || null,
+      expiresAt: data.expiresAt?.toDate?.()?.toISOString() || null,
     };
 
     // Include scheduledRevealAt if present
